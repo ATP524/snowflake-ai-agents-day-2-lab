@@ -1,11 +1,13 @@
--- Instructor worksheet. Runs after connector setup.
--- Before running: replace BOOTCAMP_WH with an existing approved warehouse,
--- ALICE with the existing student's Snowflake user and chosen schema name,
--- and AI_AGENTS_ALICE with their personal role. Adjust GitHub names as needed.
+-- Instructor worksheet. BOOTCAMP and both shared connectors must exist.
+-- Replace BOOTCAMP_WH with the approved warehouse and ALICE with the student's
+-- Snowflake username (including in ALICE_PRIVATE and AI_AGENTS_ALICE).
 USE ROLE ACCOUNTADMIN;
+USE SECONDARY ROLES NONE;
 
--- Shared setup: once per cohort. Do not grant agent or student schema access
--- to this role. If GitHub is blocked, skip its two GRANT statements.
+-- Shared setup: run once. Use the instructor's existing GitHub MCP server.
+-- If it lives outside AI_AGENTS_LAB.MCP, also grant USAGE on its database
+-- and schema to AI_AGENTS_MCP_ACCESS. Substitute the actual server and
+-- integration names here and give students the server name for worksheet 02.
 CREATE ROLE IF NOT EXISTS AI_AGENTS_MCP_ACCESS;
 GRANT DATABASE ROLE SNOWFLAKE.CORTEX_AGENT_USER TO ROLE AI_AGENTS_MCP_ACCESS;
 GRANT USAGE ON DATABASE AI_AGENTS_LAB TO ROLE AI_AGENTS_MCP_ACCESS;
@@ -17,22 +19,24 @@ GRANT USAGE ON INTEGRATION DATAEXPERT_MCP_INTEGRATION TO ROLE AI_AGENTS_MCP_ACCE
 GRANT USAGE ON EXTERNAL MCP SERVER AI_AGENTS_LAB.MCP.GITHUB_MCP TO ROLE AI_AGENTS_MCP_ACCESS;
 GRANT USAGE ON INTEGRATION GITHUB_MCP_INTEGRATION TO ROLE AI_AGENTS_MCP_ACCESS;
 
--- Per student: repeat this block with a unique role and schema.
--- If reusing a role, audit role membership/inheritance before granting access.
+-- Audit future grants before creating a schema. If the private schema already
+-- exists, skip CREATE SCHEMA and GRANT OWNERSHIP and verify its owner and grants.
+-- Audit membership and inheritance before reusing an existing personal role.
+SHOW FUTURE GRANTS IN DATABASE BOOTCAMP;
+
 CREATE ROLE IF NOT EXISTS AI_AGENTS_ALICE;
-CREATE SCHEMA IF NOT EXISTS AI_AGENTS_LAB.ALICE;
+CREATE SCHEMA BOOTCAMP.ALICE_PRIVATE;
+GRANT OWNERSHIP ON SCHEMA BOOTCAMP.ALICE_PRIVATE TO ROLE AI_AGENTS_ALICE;
+GRANT USAGE ON DATABASE BOOTCAMP TO ROLE AI_AGENTS_ALICE;
 GRANT ROLE AI_AGENTS_MCP_ACCESS TO ROLE AI_AGENTS_ALICE;
-GRANT USAGE ON SCHEMA AI_AGENTS_LAB.ALICE TO ROLE AI_AGENTS_ALICE;
-GRANT CREATE AGENT ON SCHEMA AI_AGENTS_LAB.ALICE TO ROLE AI_AGENTS_ALICE;
-GRANT CREATE PROCEDURE ON SCHEMA AI_AGENTS_LAB.ALICE TO ROLE AI_AGENTS_ALICE;
 GRANT ROLE AI_AGENTS_ALICE TO ROLE SYSADMIN;
 GRANT ROLE AI_AGENTS_ALICE TO USER ALICE;
 
+SHOW GRANTS TO ROLE AI_AGENTS_MCP_ACCESS;
 SHOW GRANTS TO ROLE AI_AGENTS_ALICE;
 SHOW GRANTS OF ROLE AI_AGENTS_ALICE;
 SHOW GRANTS TO USER ALICE;
-SHOW FUTURE GRANTS IN DATABASE AI_AGENTS_LAB;
-SHOW FUTURE GRANTS IN SCHEMA AI_AGENTS_LAB.ALICE;
+SHOW FUTURE GRANTS IN SCHEMA BOOTCAMP.ALICE_PRIVATE;
 
 -- After the student creates the agent:
--- SHOW GRANTS ON AGENT AI_AGENTS_LAB.ALICE.COURSE_SOURCE_SCOUT;
+-- SHOW GRANTS ON AGENT BOOTCAMP.ALICE_PRIVATE.COURSE_SOURCE_SCOUT;

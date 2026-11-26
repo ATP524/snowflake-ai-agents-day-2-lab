@@ -33,7 +33,8 @@ instructions:
 ALTER AGENT COURSE_SOURCE_SCOUT
   ADD MCP_SERVER = 'AI_AGENTS_LAB.MCP.DATAEXPERT_MCP';
 
--- Skip this statement only if the instructor has marked GitHub blocked.
+-- Attach the same instructor-created GitHub server for every student.
+-- Substitute its fully qualified name if the instructor supplies a different one.
 ALTER AGENT COURSE_SOURCE_SCOUT
   ADD MCP_SERVER = 'AI_AGENTS_LAB.MCP.GITHUB_MCP';
 

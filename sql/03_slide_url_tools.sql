@@ -1,9 +1,10 @@
--- Run as your personal lab role. Replace the role, warehouse, lab schema,
--- and every BOOTCAMP.STUDENT_ZW with your approved course source schema.
+-- Replace the role, warehouse, and private schema. Replace each
+-- BOOTCAMP.STUDENT_YOUR_NAME with your approved Unstructured Data Day 2 schema.
+-- Reuse its existing tables and stages; no files are copied by this worksheet.
 USE ROLE AI_AGENTS_ALICE;
 USE SECONDARY ROLES NONE;
 USE WAREHOUSE BOOTCAMP_WH;
-USE SCHEMA BOOTCAMP.STUDENT_<YOURNAME>;
+USE SCHEMA BOOTCAMP.ALICE_PRIVATE;
 
 CREATE OR REPLACE PROCEDURE GET_SLIDE_URL(LESSON_SLUG VARCHAR)
 RETURNS VARCHAR
@@ -19,11 +20,10 @@ BEGIN
     RETURN 'Invalid input: supply an exact lesson slug.';
   END IF;
 
-  SELECT COUNT(DISTINCT c.lesson_slug || '/' || c.deck_id || '/' || c.source_filename),
-         MIN(c.lesson_slug || '/' || c.deck_id || '/' || c.source_filename)
+  SELECT COUNT(DISTINCT d.stage_path), MIN(d.stage_path)
     INTO :path_count, :asset_path
-  FROM BOOTCAMP.STUDENT_ZW.SEARCH_CORPUS AS c
-  WHERE c.source_type = 'slide' AND c.lesson_slug = :LESSON_SLUG;
+  FROM BOOTCAMP.STUDENT_YOUR_NAME.SLIDE_DECKS AS d
+  WHERE d.lesson_slug = :LESSON_SLUG;
 
   IF (path_count = 0) THEN
     RETURN 'No slide deck found for lesson ' || LESSON_SLUG;
@@ -32,13 +32,13 @@ BEGIN
   END IF;
 
   IF (NOT EXISTS (
-    SELECT 1 FROM DIRECTORY(@BOOTCAMP.STUDENT_ZW.LESSON_SLIDES)
+    SELECT 1 FROM DIRECTORY(@BOOTCAMP.STUDENT_YOUR_NAME.LESSON_SLIDES)
     WHERE relative_path = :asset_path
   )) THEN
     RETURN 'Slide deck is missing from the LESSON_SLIDES directory.';
   END IF;
 
-  RETURN GET_PRESIGNED_URL(@BOOTCAMP.STUDENT_ZW.LESSON_SLIDES, :asset_path, 3600);
+  RETURN GET_PRESIGNED_URL(@BOOTCAMP.STUDENT_YOUR_NAME.LESSON_SLIDES, :asset_path, 3600);
 END;
 $$;
 
@@ -57,10 +57,10 @@ BEGIN
     RETURN 'Invalid input: supply an exact lesson slug and a positive, 1-based page number.';
   END IF;
 
-  SELECT COUNT(DISTINCT i.image_path), MIN('blog_images/' || i.image_path)
+  SELECT COUNT(DISTINCT i.image_path), MIN(i.image_path)
     INTO :path_count, :asset_path
-  FROM BOOTCAMP.STUDENT_ZW.SLIDE_DECKS AS d
-  JOIN BOOTCAMP.STUDENT_ZW.SLIDE_IMAGES AS i ON i.deck_id = d.deck_id
+  FROM BOOTCAMP.STUDENT_YOUR_NAME.SLIDE_DECKS AS d
+  JOIN BOOTCAMP.STUDENT_YOUR_NAME.SLIDE_IMAGES AS i ON i.deck_id = d.deck_id
   WHERE d.lesson_slug = :LESSON_SLUG AND i.page_number = :PAGE_NUMBER;
 
   IF (path_count = 0) THEN
@@ -70,13 +70,13 @@ BEGIN
   END IF;
 
   IF (NOT EXISTS (
-    SELECT 1 FROM DIRECTORY(@BOOTCAMP.STUDENT_ZW.LESSON_SLIDES)
+    SELECT 1 FROM DIRECTORY(@BOOTCAMP.STUDENT_YOUR_NAME.SLIDE_IMAGES)
     WHERE relative_path = :asset_path
   )) THEN
-    RETURN 'Page image is missing from LESSON_SLIDES/blog_images/.';
+    RETURN 'Page image is missing from the SLIDE_IMAGES stage directory.';
   END IF;
 
-  RETURN GET_PRESIGNED_URL(@BOOTCAMP.STUDENT_ZW.LESSON_SLIDES, :asset_path, 3600);
+  RETURN GET_PRESIGNED_URL(@BOOTCAMP.STUDENT_YOUR_NAME.SLIDE_IMAGES, :asset_path, 3600);
 END;
 $$;
 

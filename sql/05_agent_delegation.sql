@@ -36,7 +36,7 @@ CREATE AGENT IF NOT EXISTS COURSE_CONTEXT_FETCHER
   FROM SPECIFICATION
   $$
 models:
-  orchestration: auto
+  orchestration: claude-haiku-4-5
 instructions:
   orchestration: >
     Use course_search to find evidence and count_course_items for exact

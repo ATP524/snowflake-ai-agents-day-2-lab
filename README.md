@@ -5,7 +5,7 @@ Build `COURSE_SOURCE_SCOUT`, a Cortex Agent that reads a public course repositor
 ## Before class
 
 - Get your assigned personal Snowflake role and warehouse from the instructor. You also need access to Snowflake CoWork and permission to approve each provider connection.
-- The instructor sets up the connectors once for the class. Students don't need `ACCOUNTADMIN`, provider client secrets, or a copy of someone else's token.
+- Everyone uses the same GitHub MCP server created by the instructor. Your personal Snowflake role inherits access to it. You still connect with your own approved GitHub account. Students don't need `ACCOUNTADMIN`, provider client secrets, or a copy of someone else's token.
 - Day 1 is helpful but not required. This lab starts with a fresh agent so tools such as Web search can't silently answer for an unconnected MCP server.
 
 ## 1. Create your private agent schema and assign ownership
@@ -35,7 +35,7 @@ Check that the exact schema appears and its `owner` is your personal role. Don't
 
 ## 2. Create your agent and attach the connectors
 
-Run [02_student_agent.sql](sql/02_student_agent.sql) in your private schema after replacing the sample personal role, schema, and warehouse. Keep the shared connector names your instructor supplies. Leave `USE SECONDARY ROLES NONE` in place so you know which role is supplying your access.
+Run [02_student_agent.sql](sql/02_student_agent.sql) in your private schema after replacing the sample personal role, schema, and warehouse. Use the shared connector names supplied by your instructor. Do not create a separate GitHub server. Leave `USE SECONDARY ROLES NONE` in place so you know which role is supplying your access.
 
 Open **AI & ML → Agents → Course Source Scout → MCP Connectors** to confirm that both connectors are attached. If you're missing one, check the fully qualified server name and ask your instructor to check `USAGE` on the server and its API integration.
 
@@ -63,9 +63,9 @@ Work with a partner who has a different Snowflake user and personal role. Use se
 
 ## 5. Add the two slide tools
 
-Run [03_slide_url_tools.sql](sql/03_slide_url_tools.sql) with your personal role, private schema, and the course source schema assigned by your instructor. `BOOTCAMP.STUDENT_ZW` is the example source schema, not where every student should look. Ask the instructor to prepare the approved sample slide first.
+Run [03_slide_url_tools.sql](sql/03_slide_url_tools.sql) under your personal role. Create the procedures in `BOOTCAMP.<STUDENT_USERNAME>_PRIVATE`, but point their source references (`BOOTCAMP.STUDENT_YOUR_NAME`) at the schema you used for Unstructured Data Day 2, or at an approved source schema supplied by your instructor.
 
-The PDF is already in `LESSON_SLIDES`. The course renderer writes each page to `SLIDE_IMAGES` and records its exact filename in the `SLIDE_IMAGES` table. The worksheet shows how the asset owner can copy the approved page into `LESSON_SLIDES/blog_images/` and refresh the stage directory. Both tools sign files from `LESSON_SLIDES` for one hour.
+The tools reuse the files in place. `GET_SLIDE_URL` reads `SLIDE_DECKS.STAGE_PATH` and signs the PDF in `@LESSON_SLIDES`. `GET_SLIDE_IMAGE_URL` reads `SLIDE_IMAGES.IMAGE_PATH` and signs the rendered page in `@SLIDE_IMAGES`. Both links last one hour. If the PDF was ingested but page 15 hasn't been rendered, run the earlier lab's slide image step in the source schema or ask the instructor to do it.
 
 Run the sample `CALL`s. Open the PDF and check that the page image is page 15. The missing lesson and invalid or absent pages should return messages, not URLs. Keep the signed links out of submissions: anyone who has one may be able to open it until it expires.
 
@@ -86,7 +86,7 @@ Review the complete draft and its destination before approving a separate publis
 
 ## 7. Split research and publishing between two agents
 
-Turn `COURSE_SOURCE_SCOUT` into the blog creator for this exercise. It asks `COURSE_CONTEXT_FETCHER` for course evidence and exact counts, then uses that brief to write a draft. Only the blog creator has the DataExpert.io MCP connector. The context fetcher has no MCP connectors or publishing tools.
+Turn `COURSE_SOURCE_SCOUT` into the blog creator for this exercise. It asks `COURSE_CONTEXT_FETCHER` for course evidence and exact counts, then uses that brief to write a draft. Only the blog creator has the DataExpert.io MCP connector. The context fetcher uses Claude Haiku 4.5 and has no MCP connectors or publishing tools. If you already created the fetcher, change its orchestration model to Claude Haiku 4.5 in Snowsight and save. Rerunning `CREATE AGENT IF NOT EXISTS` won't update an existing agent.
 
 1. Run the definitions in [05_agent_delegation.sql](sql/05_agent_delegation.sql) under your personal role in your private schema. Replace the sample role, warehouse, private schema, and source schema. Your role needs `USAGE` on the approved sources' database and schema, `SELECT` on `SEARCH_CORPUS`, and `USAGE` on the `COURSE_SEARCH` service. Use approved course material for anything that may appear in the blog. Run the direct `COUNT_COURSE_ITEMS` call and save its output as your baseline.
 2. Open **Course Context Fetcher → Configuration → Tools**. Add `COURSE_SEARCH` under **Cortex Search Services** with tool name `course_search`, `SOURCE_ID` as the ID column, and `CITATION` as the title column. Leave the source stage and relative path blank. Describe the search tool as `Find course evidence in slides and transcripts. Return excerpts with citations.` Then add `COUNT_COURSE_ITEMS(VARCHAR)` under **Custom tools → + Add → Procedure**, using your warehouse. Name it `count_course_items`, describe it as `Count indexed slide pages and transcript chunks for an exact lesson slug`, and mark `LESSON_SLUG` required. Save, then run the remaining `CALL` tests. The research brief should cite course evidence and report the same counts as the baseline. The blank question should return `invalid_input` without running the fetcher.
