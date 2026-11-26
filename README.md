@@ -4,25 +4,16 @@ Build `COURSE_SOURCE_SCOUT`, a Cortex Agent that reads a public course repositor
 
 ## Before class
 
-- Get your assigned personal Snowflake role and warehouse from the instructor. You also need access to Snowflake CoWork and permission to approve each provider connection.
+- You have a new personal Snowflake role named `AI_AGENTS_<YOUR_USERNAME>`. For example, if your Snowflake username is `ALICE`, your role is `AI_AGENTS_ALICE`. If you don't see your role in Snowflake, contact support on Discord.
+- Get your assigned warehouse from the instructor. You also need access to Snowflake CoWork and permission to approve each provider connection.
 - Everyone uses the same GitHub MCP server created by the instructor. Your personal Snowflake role inherits access to it. You still connect with your own approved GitHub account. Students don't need `ACCOUNTADMIN`, provider client secrets, or a copy of someone else's token.
 - Day 1 is helpful but not required. This lab starts with a fresh agent so tools such as Web search can't silently answer for an unconnected MCP server.
 
-## 1. Create your private agent schema and assign ownership
+## 1. Verify your private agent schema
 
-Use `BOOTCAMP.<USERNAME>_PRIVATE` for your agent and its custom procedures. In the examples, replace `ALICE_PRIVATE` and `AI_AGENTS_ALICE` with your own schema name and assigned personal role.
+Use `BOOTCAMP.<USERNAME>_PRIVATE` for your agent and its custom procedures. In the examples, replace `ALICE_PRIVATE` and `AI_AGENTS_ALICE` with your own schema name and personal role.
 
-If the instructor ran the [cohort provisioning worksheet](sql/04_provision_cohort.sql), your schema may already be set up. Skip creation and go straight to the ownership check below. Otherwise, run this block using an instructor-approved provisioning role that can create the schema and transfer it. If you don't have that role, ask your instructor to run the block for you.
-
-```sql
-CREATE SCHEMA IF NOT EXISTS BOOTCAMP.ALICE_PRIVATE;
-GRANT USAGE ON DATABASE BOOTCAMP TO ROLE AI_AGENTS_ALICE;
-GRANT OWNERSHIP ON SCHEMA BOOTCAMP.ALICE_PRIVATE TO ROLE AI_AGENTS_ALICE;
-```
-
-Run the ownership grant only for a newly provisioned schema. If the schema already exists with an unexpected owner or grants, stop and ask the instructor to review it. If your personal role is already authorized to create schemas in `BOOTCAMP`, you can create the schema with that role active instead; Snowflake gives the creating primary role ownership automatically, so no transfer is needed.
-
-Switch to your personal role and verify the schema before continuing:
+Switch to your personal role and verify the schema before continuing. If the schema is missing or your personal role doesn't own it, ask the instructor to check your access.
 
 ```sql
 USE ROLE AI_AGENTS_ALICE;
