@@ -110,3 +110,4 @@ Submit one verified citation from each connector, evidence that the slide tools 
 - [Instructor setup and access model](INSTRUCTOR.md)
 - [Connector SQL](sql/00_connectors.sql)
 - [Role and schema SQL](sql/01_student_access.sql)
+Testing my automated workflow
