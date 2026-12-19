@@ -1,10 +1,11 @@
 -- Replace AI_AGENTS_ALICE, BOOTCAMP_WH, and both BOOTCAMP.ALICE_PRIVATE
 -- references. Replace BOOTCAMP.STUDENT_ZW with your approved course source
 -- schema. Your personal role needs SELECT on that SEARCH_CORPUS.
-USE ROLE AI_AGENTS_ALICE;
+USE ROLE AI_AGENTS_ATP524;
 USE SECONDARY ROLES NONE;
-USE WAREHOUSE BOOTCAMP_WH;
-USE SCHEMA BOOTCAMP.ALICE_PRIVATE;
+USE WAREHOUSE compute_wh;
+USE DATABASE bootcamp;
+USE SCHEMA BOOTCAMP.ATP524_PRIVATE;
 
 -- A fixed read-only query, not a tool that accepts arbitrary SQL.
 CREATE OR REPLACE PROCEDURE COUNT_COURSE_ITEMS(LESSON_SLUG VARCHAR)
@@ -24,14 +25,15 @@ BEGIN
     'slide_pages', COALESCE(COUNT_IF(c.source_type = 'slide'), 0),
     'transcript_chunks', COALESCE(COUNT_IF(c.source_type = 'transcript'), 0)
   ) INTO :counts
-  FROM BOOTCAMP.STUDENT_ZW.SEARCH_CORPUS AS c
+  FROM BOOTCAMP.ATP524.SEARCH_CORPUS AS c
   WHERE c.lesson_slug = :LESSON_SLUG;
 
   RETURN counts;
 END;
 $$;
 
-CREATE AGENT IF NOT EXISTS COURSE_CONTEXT_FETCHER
+--already created this in AI Studio in Lab 1
+CREATE AGENT IF NOT EXISTS BLOGGING_AGENT_FOR_ANNA
   PROFILE = '{"display_name":"Course Context Fetcher"}'
   FROM SPECIFICATION
   $$
@@ -77,7 +79,7 @@ BEGIN
   ));
 
   SELECT TRY_PARSE_JSON(SNOWFLAKE.CORTEX.DATA_AGENT_RUN(
-    'BOOTCAMP.ALICE_PRIVATE.COURSE_CONTEXT_FETCHER', :request_body
+    'BOOTCAMP.ATP524_PRIVATE.BLOGGING_AGENT_FOR_ANNA', :request_body
   )) INTO :agent_response;
 
   SELECT LISTAGG(f.value:text::VARCHAR, '\n') WITHIN GROUP (ORDER BY f.index)
@@ -96,11 +98,53 @@ $$;
 
 -- Direct query baseline. Use this to check the counts in the research brief.
 CALL COUNT_COURSE_ITEMS('unstructureddatamodelingonsnowflakeday1lecture-nov26');
+--OUTPUT:
+/*
+{
+  "slide_pages": 33,
+  "transcript_chunks": 35
+}
+*/
 
--- Run only after attaching BOTH tools to COURSE_CONTEXT_FETCHER in Snowsight.
+-- Run only after attaching BOTH tools to BLOGGING_AGENT_FOR_ANNA in Snowsight.
+-- gives trace_id; evaluating multi-agent and tool use
 CALL FETCH_COURSE_CONTEXT(
   'For lesson slug unstructureddatamodelingonsnowflakeday1lecture-nov26, find course evidence about AI_PARSE_DOCUMENT modes and count the indexed slide pages and transcript chunks. Cite the evidence and report the counts separately.'
 );
 
 -- Expect invalid_input without invoking the agent.
 CALL FETCH_COURSE_CONTEXT('   ');
+
+
+WITH ev AS (
+  SELECT * FROM TABLE(SNOWFLAKE.LOCAL.GET_AI_OBSERVABILITY_EVENTS(
+    'BOOTCAMP', 'ATP524_PRIVATE', 'BLOGGING_AGENT_FOR_ANNA', 'CORTEX AGENT'))
+  WHERE record_type = 'SPAN'
+),
+latest AS (
+  SELECT trace:trace_id::VARCHAR AS trace_id FROM ev
+  ORDER BY timestamp DESC LIMIT 1
+)
+SELECT ev.start_timestamp, ev.record:name::VARCHAR AS span_name, ev.record_attributes AS attrs
+FROM ev JOIN latest ON ev.trace:trace_id::VARCHAR = latest.trace_id
+ORDER BY ev.start_timestamp;
+
+'2186389e-845b-417e-b842-edd62e79a290'
+
+CALL LOG_COURSE_AGENT_TOOL_CALLS('2186389e-845b-417e-b842-edd62e79a290');
+CALL LOG_COURSE_AGENT_TOOL_CALLS('01c92570-040e-34c8-0000-33eb0a24611a');
+
+--trace look up query:
+CALL LOG_COURSE_AGENT_TOOL_CALLS('01c925703723528d2a6e9de678dae967');
+--OUTPUT: 
+/*
+{
+  "spans_inserted": 12,
+  "status": "logged",
+  "trace_id": "01c925703723528d2a6e9de678dae967"
+}
+*/
+
+'01c92570-040e-34c8-0000-33eb0a24611a' --query id from the SQL
+
+--if necessary add prompt: "Always use count_course_items for exact counts; do not use course_metrics for this."
